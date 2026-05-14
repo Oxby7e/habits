@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Master Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111111;
+    --bg3: #161616;
+    --bg4: #1c1c1c;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ede8;
+    --text2: #8a8480;
+    --text3: #555250;
+    --amber: #e8a020;
+    --amber2: #c4831a;
+    --amber-dim: rgba(232,160,32,0.1);
+    --amber-dim2: rgba(232,160,32,0.06);
+    --teal: #1fada0;
+    --teal-dim: rgba(31,173,160,0.1);
+    --blue: #3a7bd5;
+    --blue-dim: rgba(58,123,213,0.1);
+    --red: #d94f4f;
+    --red-dim: rgba(217,79,79,0.1);
+    --green: #4aad6f;
+    --green-dim: rgba(74,173,111,0.1);
+    --purple: #9b6bd4;
+    --purple-dim: rgba(155,107,212,0.1);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 10% 10%, rgba(232,160,32,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 90% 80%, rgba(31,173,160,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 2rem; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    padding: 3rem 0 2rem;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 0;
+  }
+  .header-inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--text);
+  }
+  .header-left h1 span { color: var(--amber); }
+  .header-sub {
+    margin-top: 0.75rem;
+    font-size: 12px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .header-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 1rem; }
+  .htag {
+    font-size: 10px;
+    padding: 4px 10px;
+    border: 0.5px solid var(--border2);
+    border-radius: 2px;
+    color: var(--text2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .header-stats { display: flex; gap: 1.5rem; }
+  .hstat { text-align: right; }
+  .hstat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--amber);
+    line-height: 1;
+  }
+  .hstat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 2px; }
+
+  /* TABS */
+  .tabs-bar {
+    display: flex;
+    gap: 0;
+    border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,10,0.96);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .tab-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 1rem 1.75rem;
+    border: none;
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+    top: 0.5px;
+  }
+  .tab-btn:hover { color: var(--text2); }
+  .tab-btn.active { color: var(--amber); border-bottom-color: var(--amber); }
+  .tab-pane { display: none; padding: 2.5rem 0 4rem; }
+  .tab-pane.active { display: block; animation: fadeUp 0.3s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SECTION LABEL */
+  .slabel {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    margin: 2.5rem 0 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .slabel::after { content: ''; flex: 1; height: 0.5px; background: var(--border); }
+  .slabel:first-child { margin-top: 0; }
+
+  /* TIMELINE BLOCKS */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tblock {
+    display: grid;
+    grid-template-columns: 110px 1px 1fr;
+    gap: 0 1.5rem;
+    min-height: 80px;
+    opacity: 0;
+    animation: fadeUp 0.4s ease forwards;
+  }
+  .tblock:nth-child(1){animation-delay:0.05s}
+  .tblock:nth-child(2){animation-delay:0.1s}
+  .tblock:nth-child(3){animation-delay:0.15s}
+  .tblock:nth-child(4){animation-delay:0.2s}
+  .tblock:nth-child(5){animation-delay:0.25s}
+  .tblock:nth-child(6){animation-delay:0.3s}
+  .tblock:nth-child(7){animation-delay:0.35s}
+  .tblock:nth-child(8){animation-delay:0.4s}
+  .tblock:nth-child(9){animation-delay:0.45s}
+  .tblock:nth-child(10){animation-delay:0.5s}
+
+  .t-time {
+    text-align: right;
+    padding: 1.25rem 0;
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.4;
+  }
+  .t-time strong { display: block; color: var(--text2); font-weight: 500; }
+  .t-line {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.25rem 0 0;
+  }
+  .t-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border2);
+    border: 1.5px solid var(--bg);
+    flex-shrink: 0;
+    transition: background 0.2s;
+    margin-top: 2px;
+  }
+  .tblock:hover .t-dot { background: var(--amber); }
+  .t-rule { flex: 1; width: 0.5px; background: var(--border); }
+  .t-content {
+    padding: 1.25rem 0 1.5rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .tblock:last-child .t-content { border-bottom: none; }
+  .t-tag {
+    display: inline-block;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border-radius: 2px;
+    margin-bottom: 8px;
+  }
+  .t-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .t-desc { font-size: 12px; color: var(--text2); line-height: 1.7; margin-bottom: 10px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .pill {
+    font-size: 10px;
+    padding: 3px 9px;
+    border: 0.5px solid var(--border2);
+    border-radius: 2px;
+    color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+  .pill.a { border-color: rgba(232,160,32,0.3); color: var(--amber); background: var(--amber-dim2); }
+  .pill.t { border-color: rgba(31,173,160,0.3); color: var(--teal); background: var(--teal-dim); }
+  .pill.b { border-color: rgba(58,123,213,0.3); color: var(--blue); background: var(--blue-dim); }
+  .pill.g { border-color: rgba(74,173,111,0.3); color: var(--green); background: var(--green-dim); }
+  .pill.p { border-color: rgba(155,107,212,0.3); color: var(--purple); background: var(--purple-dim); }
+
+  .tag-amber { background: var(--amber-dim); color: var(--amber); border: 0.5px solid rgba(232,160,32,0.25); }
+  .tag-teal  { background: var(--teal-dim);  color: var(--teal);  border: 0.5px solid rgba(31,173,160,0.25); }
+  .tag-blue  { background: var(--blue-dim);  color: var(--blue);  border: 0.5px solid rgba(58,123,213,0.25); }
+  .tag-red   { background: var(--red-dim);   color: var(--red);   border: 0.5px solid rgba(217,79,79,0.25); }
+  .tag-green { background: var(--green-dim); color: var(--green); border: 0.5px solid rgba(74,173,111,0.25); }
+  .tag-purple{ background: var(--purple-dim);color: var(--purple);border: 0.5px solid rgba(155,107,212,0.25);}
+
+  /* ACCENT BLOCK */
+  .accent-block {
+    border-left: 2px solid var(--amber);
+    padding-left: 1rem;
+    background: var(--amber-dim2);
+    border-radius: 0 4px 4px 0;
+    padding: 1rem 1rem 1rem 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  /* EXERCISE PLAN */
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .day-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    transition: border-color 0.2s, transform 0.2s;
+    animation: fadeUp 0.4s ease forwards;
+    opacity: 0;
+  }
+  .day-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .day-card:nth-child(1){animation-delay:0.05s}
+  .day-card:nth-child(2){animation-delay:0.1s}
+  .day-card:nth-child(3){animation-delay:0.15s}
+  .day-card:nth-child(4){animation-delay:0.2s}
+  .day-card:nth-child(5){animation-delay:0.25s}
+  .day-card:nth-child(6){animation-delay:0.3s}
+  .day-card:nth-child(7){animation-delay:0.35s}
+  .dc-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+  .dc-day { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); }
+  .dc-focus { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; margin-top: 2px; }
+  .dc-badge { font-size: 9px; padding: 3px 7px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.07em; }
+  .ex-list { list-style: none; }
+  .ex-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 11px;
+  }
+  .ex-item:last-child { border-bottom: none; }
+  .ex-name { color: var(--text2); }
+  .ex-sets { color: var(--text3); font-size: 10px; }
+
+  /* DIET */
+  .macro-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 2.5rem;
+  }
+  .macro-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem 1rem;
+    text-align: center;
+    animation: fadeUp 0.4s ease forwards;
+    opacity: 0;
+  }
+  .macro-card:nth-child(1){animation-delay:0.05s}
+  .macro-card:nth-child(2){animation-delay:0.1s}
+  .macro-card:nth-child(3){animation-delay:0.15s}
+  .macro-card:nth-child(4){animation-delay:0.2s}
+  .macro-card:nth-child(5){animation-delay:0.25s}
+  .macro-num { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .macro-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .meal-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 1.25rem;
+    align-items: start;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.4s ease forwards;
+    opacity: 0;
+  }
+  .meal-card:hover { border-color: var(--border2); }
+  .meal-card:nth-child(1){animation-delay:0.05s}
+  .meal-card:nth-child(2){animation-delay:0.1s}
+  .meal-card:nth-child(3){animation-delay:0.15s}
+  .meal-card:nth-child(4){animation-delay:0.2s}
+  .meal-card:nth-child(5){animation-delay:0.25s}
+  .meal-card:nth-child(6){animation-delay:0.3s}
+  .meal-card:nth-child(7){animation-delay:0.35s}
+  .meal-time-col { text-align: right; }
+  .meal-time-str {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--amber);
+    line-height: 1.3;
+  }
+  .meal-slot { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 2px; }
+  .meal-prep { font-size: 10px; color: var(--teal); margin-top: 4px; }
+  .meal-name { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; margin-bottom: 5px; }
+  .meal-items { font-size: 12px; color: var(--text2); line-height: 1.8; margin-bottom: 8px; }
+  .meal-how { font-size: 11px; color: var(--text3); line-height: 1.7; margin-bottom: 10px; border-left: 1.5px solid var(--border2); padding-left: 10px; font-style: italic; }
+  .meal-macros { display: flex; gap: 12px; flex-wrap: wrap; }
+  .mm { font-size: 10px; color: var(--text3); }
+  .mm span { color: var(--text2); font-weight: 500; }
+
+  .rule-box {
+    background: var(--bg2);
+    border-left: 2px solid var(--teal);
+    padding: 1.25rem 1.5rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.8;
+    margin-top: 2rem;
+  }
+  .rule-box strong { color: var(--teal); }
+
+  /* FOOTER */
+  footer {
+    border-top: 0.5px solid var(--border);
+    padding: 2rem 0;
+    text-align: center;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  footer strong { color: var(--amber); }
+
+  /* PROGRESS BAR DECOR */
+  .progress-header {
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    margin-bottom: 0;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber2), var(--amber), var(--teal));
+    width: 0;
+    transition: width 1s ease;
+  }
+
+  @media (max-width: 680px) {
+    .wrap { padding: 0 1rem; }
+    .header-stats { display: none; }
+    .tblock { grid-template-columns: 85px 1px 1fr; gap: 0 1rem; }
+    .meal-card { grid-template-columns: 1fr; }
+    .meal-time-col { text-align: left; }
+    .tab-btn { padding: 0.75rem 1rem; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-header"><div class="progress-fill" id="pbar"></div></div>
+
+<div class="wrap">
+  <header>
+    <div class="header-inner">
+      <div class="header-left">
+        <h1>Master<br><span>Schedule</span></h1>
+        <p class="header-sub">Engineering · Fitness · Fat loss — 6-month blueprint</p>
+        <div class="header-tags">
+          <span class="htag">Backend</span>
+          <span class="htag">System Design</span>
+          <span class="htag">AI Engineering</span>
+          <span class="htag">DSA</span>
+          <span class="htag">Fat Loss</span>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="hstat">
+          <div class="hstat-num">5AM</div>
+          <div class="hstat-label">Start time</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-num">74→65</div>
+          <div class="hstat-label">kg target</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-num">6mo</div>
+          <div class="hstat-label">Timeline</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" onclick="showTab('schedule',this)">Schedule</button>
+    <button class="tab-btn" onclick="showTab('exercise',this)">Exercise plan</button>
+    <button class="tab-btn" onclick="showTab('diet',this)">Diet plan</button>
+  </nav>
+
+  <!-- SCHEDULE TAB -->
+  <div id="tab-schedule" class="tab-pane active">
+
+    <p class="slabel">Morning block — 5:00 AM to 9:00 AM</p>
+
+    <div class="timeline">
+
+      <div class="tblock">
+        <div class="t-time"><strong>5:00</strong>5:15 AM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-green">Wake up</span>
+          <div class="t-title">Morning activation</div>
+          <div class="t-desc">500 ml water immediately upon waking · light full-body stretching · no phone scrolling — protect your first 15 minutes of mental clarity.</div>
+        </div>
+      </div>
+
+      <div class="tblock">
+        <div class="t-time"><strong>5:15</strong>6:15 AM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-amber">Exercise — 1 hour</span>
+          <div class="t-title">Strength · cardio · mobility</div>
+          <div class="t-desc">Fuels energy, focus, and long-term stamina for engineering work. Burns 400–600 kcal supporting your fat-loss goal.</div>
+          <div class="pills">
+            <span class="pill a">Mon: Push</span>
+            <span class="pill a">Tue: Pull</span>
+            <span class="pill a">Wed: Legs</span>
+            <span class="pill a">Thu: Cardio + Core</span>
+            <span class="pill a">Fri: Upper body</span>
+            <span class="pill a">Sat: HIIT</span>
+            <span class="pill a">Sun: Walk + stretch</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tblock">
+        <div class="t-time"><strong>6:15</strong>6:30 AM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-green">Nutrition</span>
+          <div class="t-title">Breakfast + cooldown</div>
+          <div class="t-desc">Post-workout meal — see diet plan tab. Avoid heavy social media. Let your nervous system settle before deep work.</div>
+        </div>
+      </div>
+
+      <div class="tblock">
+        <div class="t-time"><strong>6:30</strong>7:30 AM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-blue">Deep work 1</span>
+          <div class="t-title">Backend engineering</div>
+          <div class="t-desc">Read docs · implement mini examples · write notes. Rotate topics weekly.</div>
+          <div class="pills">
+            <span class="pill b">Mon: PostgreSQL + query opt</span>
+            <span class="pill b">Tue: Node.js internals</span>
+            <span class="pill b">Wed: Redis + caching</span>
+            <span class="pill b">Thu: Auth / security</span>
+            <span class="pill b">Fri: Messaging systems</span>
+            <span class="pill b">Sat: Microservices + APIs</span>
+            <span class="pill b">Sun: Revision + docs</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tblock">
+        <div class="t-time"><strong>7:30</strong>8:15 AM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-blue">Deep work 2</span>
+          <div class="t-title">DSA practice</div>
+          <div class="t-desc">2 LeetCode medium problems · understand patterns · write clean solutions. Use LeetCode + NeetCode.</div>
+          <div class="pills">
+            <span class="pill b">Mon: Arrays / Hashing</span>
+            <span class="pill b">Tue: Sliding window</span>
+            <span class="pill b">Wed: Trees</span>
+            <span class="pill b">Thu: Graphs</span>
+            <span class="pill b">Fri: Binary search / Heap</span>
+            <span class="pill b">Sat: DP basics</span>
+            <span class="pill b">Sun: Mock + revision</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tblock">
+        <div class="t-time"><strong>8:15</strong>9:00 AM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-blue">Deep work 3</span>
+          <div class="t-title">System design / AI engineering</div>
+          <div class="t-desc">Alternate daily — Mon / Wed / Fri → System Design &nbsp;·&nbsp; Tue / Thu / Sat → AI Engineering &nbsp;·&nbsp; Sun → Architecture revision.</div>
+          <div class="pills">
+            <span class="pill g">Scalability</span>
+            <span class="pill g">Distributed systems</span>
+            <span class="pill g">Message queues</span>
+            <span class="pill t">RAG</span>
+            <span class="pill t">Embeddings</span>
+            <span class="pill t">LangChain</span>
+            <span class="pill t">Vector DBs</span>
+            <span class="pill t">AI Agents</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <p class="slabel">Daytime — 9:00 AM to 8:00 PM</p>
+
+    <div class="timeline">
+      <div class="tblock">
+        <div class="t-time"><strong>9:00 AM</strong>onwards</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-green">Nutrition checkpoints</span>
+          <div class="t-title">Work / studies / life</div>
+          <div class="t-desc">Mid-morning snack ~10:00 AM · Lunch ~1:00 PM · Pre-evening snack ~4:00 PM. See diet plan tab for details.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="slabel">Night block — 8:00 PM to 10:00 PM</p>
+
+    <div class="timeline">
+
+      <div class="tblock">
+        <div class="t-time"><strong>8:00</strong>9:15 PM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-amber">⚡ Most important slot</span>
+          <div class="t-title">Real product building</div>
+          <div class="t-desc">Zahabi · Cemetery digitization · AI assistants · WhatsApp automation · Infrastructure · Deployments. Apply everything learned. Not just tutorials.</div>
+          <div class="pills">
+            <span class="pill a">Mon: Backend implementation</span>
+            <span class="pill a">Tue: AI integration</span>
+            <span class="pill a">Wed: DB / schema design</span>
+            <span class="pill a">Thu: System architecture</span>
+            <span class="pill a">Fri: Deploy / DevOps</span>
+            <span class="pill a">Sat: Feature shipping</span>
+            <span class="pill a">Sun: Bug fixing + cleanup</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tblock">
+        <div class="t-time"><strong>9:15</strong>9:45 PM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-purple">Retention</span>
+          <div class="t-title">Revision + notes</div>
+          <div class="t-desc">What you learned · problems faced · architecture notes · concepts revision. Use Notion / Obsidian / Markdown repo. This compounds massively over months.</div>
+        </div>
+      </div>
+
+      <div class="tblock">
+        <div class="t-time"><strong>9:45</strong>10:00 PM</div>
+        <div class="t-line"><div class="t-dot"></div><div class="t-rule"></div></div>
+        <div class="t-content">
+          <span class="t-tag tag-teal">Planning</span>
+          <div class="t-title">Plan tomorrow + sleep</div>
+          <div class="t-desc">Write tomorrow's top 3 tasks · hardest task first so you can't avoid it · then sleep. No late-night doom-scrolling.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <p class="slabel">Weekly focus structure</p>
+    <div class="accent-block">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;font-size:12px;color:var(--text2);">
+        <div><strong style="color:var(--amber);font-family:'Syne',sans-serif;">Monday – Friday</strong><br>Heavy learning + implementation. All deep work blocks active. Consistent daily schedule.</div>
+        <div><strong style="color:var(--amber);font-family:'Syne',sans-serif;">Saturday</strong><br>Build · Deploy · Experiment. Long coding sessions if needed. Ship things.</div>
+        <div style="margin-top:0.75rem"><strong style="color:var(--amber);font-family:'Syne',sans-serif;">Sunday</strong><br>Revision · Architecture reading · Mock interviews · Cleanup. Light workload — protect recovery.</div>
+        <div style="margin-top:0.75rem"><strong style="color:var(--amber);font-family:'Syne',sans-serif;">Every week must have</strong><br>Learning · Coding · Deployment · Debugging · Reading docs · Writing notes.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- EXERCISE TAB -->
+  <div id="tab-exercise" class="tab-pane">
+
+    <p class="slabel">Weekly training split — 5:15 AM to 6:15 AM</p>
+    <div class="day-grid">
+
+      <div class="day-card">
+        <div class="dc-top">
+          <div><div class="dc-day">Monday</div><div class="dc-focus" style="color:var(--blue)">Push</div></div>
+          <span class="dc-badge tag-blue">Chest · Shoulders · Triceps</span>
+        </div>
+        <ul class="ex-list">
+          <li class="ex-item"><span class="ex-name">Standard push-ups</span><span class="ex-sets">4 × 12–15</span></li>
+          <li class="ex-item"><span class="ex-name">Wide push-ups</span><span class="ex-sets">3 × 12</span></li>
+          <li class="ex-item"><span class="ex-name">Incline push-ups (on chair)</span><span class="ex-sets">3 × 12</span></li>
+          <li class="ex-item"><span class="ex-name">Pike push-ups</span><span class="ex-sets">3 × 10</span></li>
+          <li class="ex-item"><span class="ex-name">Diamond push-ups</span><span class="ex-sets">3 × 10</span></li>
+          <li class="ex-item"><span class="ex-name">Tricep dips on chair</span><span class="ex-sets">3 × 12</span></li>
+        </ul>
+      </div>
+
+      <div class="day-card">
+        <div class="dc-top">
+          <div><div class="dc-day">Tuesday</div><div class="dc-focus" style="color:var(--teal)">Pull</div></div>
+          <span class="dc-badge tag-teal">Back · Biceps</span>
+        </div>
+        <ul class="ex-list">
+          <li class="ex-item"><span class="ex-name">Door pull-ups / bar</span><span class="ex-sets">4 × 8–10</span></li>
+          <li class="ex-item"><span class="ex-name">Table inverted rows</span><span class="ex-sets">3 × 12</span></li>
+          <li class="ex-item"><span class="ex-name">Superman holds (floor)</span><span class="ex-sets">3 × 15</span></li>
+          <li class="ex-item"><span class="ex-name">Reverse snow angels</span><span class="ex-sets">3 × 15</span></li>
+          <li class="ex-item"><span class="ex-name">Water bottle bicep curls</span><span class="ex-sets">3 × 15</span></li>
+          <li class="ex-item"><span class="ex-name">Towel hammer curls</span><span class="ex-sets">3 × 12</span></li>
+        </ul>
+      </div>
+
+      <div class="day-card">
+        <div class="dc-top">
+          <div><div class="dc-day">Wednesday</div><div class="dc-focus" style="color:var(--amber)">Legs</div></div>
+          <span class="dc-badge tag-amber">Quads · Hams · Glutes</span>
+        </div>
+        <ul class="ex-list">
+          <li class="ex-item"><span class="ex-name">Bodyweight squats</span><span class="ex-sets">4 × 20</span></li>
+          <li class="ex-item"><span class="ex-name">Bulgarian split squats</span><span class="ex-sets">3 × 12 each</span></li>
+          <li class="ex-item"><span class="ex-name">Glute bridges</span><span class="ex-sets">3 × 20</span></li>
+          <li class="ex-item"><span class="ex-name">Reverse lunges</span><span class="ex-sets">3 × 12 each</span></li>
+          <li class="ex-item"><span class="ex-name">Wall sit</span><span class="ex-sets">3 × 45s</span></li>
+          <li class="ex-item"><span class="ex-name">Standing calf raises</span><span class="ex-sets">4 × 25</span></li>
+        </ul>
+      </div>
+
+      <div class="day-card">
+        <div class="dc-top">
+          <div><div class="dc-day">Thursday</div><div class="dc-focus" style="color:var(--red)">Cardio + Core</div></div>
+          <span class="dc-badge tag-red">Endurance · Abs</span>
+        </div>
+        <ul class="ex-list">
+          <li class="ex-item"><span class="ex-name">Treadmill / Cycling</span><span class="ex-sets">25 min</span></li>
+          <li class="ex-item"><span class="ex-name">Plank</span><span class="ex-sets">3 × 60s</span></li>
+          <li class="ex-item"><span class="ex-name">Crunches</span><span class="ex-sets">3 × 20</span></li>
+          <li class="ex-item"><span class="ex-name">Leg raises</span><span class="ex-sets">3 × 15</span></li>
+          <li class="ex-item"><span class="ex-name">Russian twists</span><span class="ex-sets">3 × 20</span></li>
+          <li class="ex-item"><span class="ex-name">Mountain climbers</span><span class="ex-sets">3 × 30s</span></li>
+        </ul>
+      </div>
+
+      <div class="day-card">
+        <div class="dc-top">
+          <div><div class="dc-day">Friday</div><div class="dc-focus" style="color:var(--purple)">Upper body</div></div>
+          <span class="dc-badge tag-purple">Chest · Back · Arms</span>
+        </div>
+        <ul class="ex-list">
+          <li class="ex-item"><span class="ex-name">Decline push-ups (feet on chair)</span><span class="ex-sets">3 × 12</span></li>
+          <li class="ex-item"><span class="ex-name">Table inverted rows</span><span class="ex-sets">3 × 12</span></li>
+          <li class="ex-item"><span class="ex-name">Pike push-ups</span><span class="ex-sets">3 × 10</span></li>
+          <li class="ex-item"><span class="ex-name">Superman pulls (floor)</span><span class="ex-sets">3 × 15</span></li>
+          <li class="ex-item"><span class="ex-name">Tricep dips on chair</span><span class="ex-sets">3 × 12</span></li>
+          <li class="ex-item"><span class="ex-name">Water bottle curl + press</span><span class="ex-sets">3 × 15</span></li>
+        </ul>
+      </div>
+
+      <div class="day-card">
+        <div class="dc-top">
+          <div><div class="dc-day">Saturday</div><div class="dc-focus" style="color:var(--red)">HIIT</div></div>
+          <span class="dc-badge tag-red">Functional · Fat burn</span>
+        </div>
+        <ul class="ex-list">
+          <li class="ex-item"><span class="ex-name">Burpees</span><span class="ex-sets">4 × 10</span></li>
+          <li class="ex-item"><span class="ex-name">Jump squats</span><span class="ex-sets">3 × 15</span></li>
+          <li class="ex-item"><span class="ex-name">High knees</span><span class="ex-sets">3 × 1 min</span></li>
+          <li class="ex-item"><span class="ex-name">Push-up to downward dog</span><span class="ex-sets">3 × 10</span></li>
+          <li class="ex-item"><span class="ex-name">Lateral shuffles</span><span class="ex-sets">3 × 30s</span></li>
+          <li class="ex-item"><span class="ex-name">Format</span><span class="ex-sets">30s on / 15s off</span></li>
+        </ul>
+      </div>
+
+      <div class="day-card">
+        <div class="dc-top">
+          <div><div class="dc-day">Sunday</div><div class="dc-focus" style="color:var(--green)">Recovery</div></div>
+          <span class="dc-badge tag-green">Light · Mobility</span>
+        </div>
+        <ul class="ex-list">
+          <li class="ex-item"><span class="ex-name">Brisk walk</span><span class="ex-sets">30–40 min</span></li>
+          <li class="ex-item"><span class="ex-name">Full body stretch</span><span class="ex-sets">10 min</span></li>
+          <li class="ex-item"><span class="ex-name">Foam rolling</span><span class="ex-sets">5 min</span></li>
+          <li class="ex-item"><span class="ex-name">Hip flexor stretch</span><span class="ex-sets">3 × 30s</span></li>
+          <li class="ex-item"><span class="ex-name">Hamstring stretch</span><span class="ex-sets">3 × 30s</span></li>
+          <li class="ex-item"><span class="ex-name">Shoulder mobility</span><span class="ex-sets">3 × 30s</span></li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div class="rule-box">
+      <strong>100% home-friendly</strong> — Zero gym equipment needed. Push days use floor + chair. Pull days use a doorframe pull-up bar (under ₹500) or a sturdy table edge for rows. Legs and core are pure bodyweight. Water bottles substitute for light dumbbells. Sessions burn 400–600 kcal/day and are capped at 60 min so you have full brain energy for your deep work blocks.
+    </div>
+
+  </div>
+
+  <!-- DIET TAB -->
+  <div id="tab-diet" class="tab-pane">
+
+    <p class="slabel">Daily targets — fat loss 74 kg → 65 kg</p>
+    <div class="macro-row">
+      <div class="macro-card"><div class="macro-num" style="color:var(--amber)">1,850</div><div class="macro-label">Calories / day</div></div>
+      <div class="macro-card"><div class="macro-num" style="color:var(--blue)">160 g</div><div class="macro-label">Protein</div></div>
+      <div class="macro-card"><div class="macro-num" style="color:var(--teal)">165 g</div><div class="macro-label">Carbs</div></div>
+      <div class="macro-card"><div class="macro-num" style="color:var(--green)">52 g</div><div class="macro-label">Fat</div></div>
+      <div class="macro-card"><div class="macro-num" style="color:var(--red)">0.5–0.75</div><div class="macro-label">kg loss / week</div></div>
+    </div>
+
+    <p class="slabel">Meal-by-meal plan</p>
+
+    <!-- 5:00 AM -->
+    <div class="meal-card">
+      <div class="meal-time-col">
+        <div class="meal-time-str">5:00 AM</div>
+        <div class="meal-slot">Pre-workout</div>
+        <div class="meal-prep">⏱ 0 min</div>
+      </div>
+      <div>
+        <div class="meal-name">Morning ignition</div>
+        <div class="meal-items">
+          500 ml water · black coffee or green tea (no sugar) · 4–5 soaked almonds + 2 walnuts (soak overnight the night before)
+        </div>
+        <div class="meal-how">Soak almonds in a small bowl the night before — peel and eat in 30 seconds. Coffee takes 2 min. That's it.</div>
+        <div class="meal-macros">
+          <span class="mm">Kcal <span>~60</span></span>
+          <span class="mm">Protein <span>2 g</span></span>
+          <span class="mm">Healthy fat <span>5 g</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6:15 AM -->
+    <div class="meal-card">
+      <div class="meal-time-col">
+        <div class="meal-time-str">6:15 AM</div>
+        <div class="meal-slot">Breakfast</div>
+        <div class="meal-prep">⏱ 7 min</div>
+      </div>
+      <div>
+        <div class="meal-name">Egg bhurji + fruit</div>
+        <div class="meal-items">
+          3 whole eggs + 2 egg whites scrambled with onion, tomato, green chilli, salt, turmeric · 1 banana OR 1 apple · 2 whole wheat rotis or 2 slices whole wheat bread (toast while eggs cook)
+        </div>
+        <div class="meal-how">Heat pan → add ½ tsp oil → toss in chopped onion + tomato (pre-chop the night before to save time) → crack eggs → scramble → done in 6 min. Toast runs parallel.</div>
+        <div class="meal-macros">
+          <span class="mm">Kcal <span>~490</span></span>
+          <span class="mm">Protein <span>38 g</span></span>
+          <span class="mm">Carbs <span>48 g</span></span>
+          <span class="mm">Fat <span>14 g</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10:00 AM -->
+    <div class="meal-card">
+      <div class="meal-time-col">
+        <div class="meal-time-str">10:00 AM</div>
+        <div class="meal-slot">Mid-morning</div>
+        <div class="meal-prep">⏱ 0 min</div>
+      </div>
+      <div>
+        <div class="meal-name">Dry fruits + fruit bowl</div>
+        <div class="meal-items">
+          Mixed dry fruits: 6 almonds + 4 cashews + 3 walnuts + 3 dates (pitted) · 1 medium fruit of choice — banana / apple / pear / orange / guava
+        </div>
+        <div class="meal-how">Zero prep — keep a small container of mixed dry fruits pre-portioned for the week. Grab and eat. Dates give quick energy, nuts slow it down — great combo mid-morning.</div>
+        <div class="meal-macros">
+          <span class="mm">Kcal <span>~240</span></span>
+          <span class="mm">Protein <span>6 g</span></span>
+          <span class="mm">Carbs <span>28 g</span></span>
+          <span class="mm">Fat <span>11 g</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1:00 PM -->
+    <div class="meal-card">
+      <div class="meal-time-col">
+        <div class="meal-time-str">1:00 PM</div>
+        <div class="meal-slot">Lunch</div>
+        <div class="meal-prep">⏱ 10–12 min</div>
+      </div>
+      <div>
+        <div class="meal-name">Pan-grilled chicken / paneer + rice</div>
+        <div class="meal-items">
+          <strong style="color:var(--amber)">Option A (Non-veg):</strong> 200 g chicken breast sliced thin → marinate with salt, pepper, jeera, lemon juice → pan-grill 5 min each side · 1 cup cooked rice (use pressure cooker / rice cooker — set and forget) · cucumber + tomato salad with lemon<br><br>
+          <strong style="color:var(--teal)">Option B (Veg):</strong> 200 g paneer cubes → toss in salt, chilli, cumin, turmeric → pan-fry 4 min · same rice + salad
+        </div>
+        <div class="meal-how">Marinate chicken in the morning before workout — by lunch it's flavourful. Rice cooker does the work. Salad takes 2 min to chop. Entire active cook time is under 10 min.</div>
+        <div class="meal-macros">
+          <span class="mm">Kcal <span>~550</span></span>
+          <span class="mm">Protein <span>48 g</span></span>
+          <span class="mm">Carbs <span>50 g</span></span>
+          <span class="mm">Fat <span>10 g</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4:00 PM -->
+    <div class="meal-card">
+      <div class="meal-time-col">
+        <div class="meal-time-str">4:00 PM</div>
+        <div class="meal-slot">Pre-evening</div>
+        <div class="meal-prep">⏱ 2 min</div>
+      </div>
+      <div>
+        <div class="meal-name">Boiled eggs + fruit</div>
+        <div class="meal-items">
+          2 hard-boiled eggs (boil a batch of 5–6 on Sunday and store in fridge all week) · 1 fruit — apple / pomegranate / papaya / watermelon slice · sprinkle chaat masala + black salt on fruit for taste
+        </div>
+        <div class="meal-how">Pre-boil eggs on Sunday = zero daily prep. Peel + eat in 2 min. This is the highest protein-per-minute meal possible. Fruit adds natural sugar to fuel your 8 PM work block.</div>
+        <div class="meal-macros">
+          <span class="mm">Kcal <span>~200</span></span>
+          <span class="mm">Protein <span>14 g</span></span>
+          <span class="mm">Carbs <span>20 g</span></span>
+          <span class="mm">Fat <span>8 g</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8:00 PM -->
+    <div class="meal-card">
+      <div class="meal-time-col">
+        <div class="meal-time-str">8:00 PM</div>
+        <div class="meal-slot">Dinner</div>
+        <div class="meal-prep">⏱ 10 min</div>
+      </div>
+      <div>
+        <div class="meal-name">Egg / meat / paneer + veggies — no rice</div>
+        <div class="meal-items">
+          <strong style="color:var(--amber)">Option A — Egg stir-fry:</strong> 3 eggs scrambled with spinach + bell pepper + onion in 1 tsp oil, salt, black pepper. Done in 5 min.<br><br>
+          <strong style="color:var(--blue)">Option B — Keema:</strong> 150 g minced chicken / mutton → cook with onion, tomato, ginger-garlic paste, salt, garam masala. 10 min on high heat.<br><br>
+          <strong style="color:var(--teal)">Option C — Paneer tawa:</strong> 150 g paneer sliced → toss with chilli, turmeric, salt → pan-fry 3 min each side. Serve with cucumber + onion.<br><br>
+          All options: pair with a bowl of mixed raw salad (cucumber, carrot, tomato, onion, lemon). No roti or rice at dinner.
+        </div>
+        <div class="meal-how">Rotate the 3 options across the week so it never feels repetitive. Keema can be batch-cooked and refrigerated for 2 days — reheat in 2 min.</div>
+        <div class="meal-macros">
+          <span class="mm">Kcal <span>~400</span></span>
+          <span class="mm">Protein <span>38 g</span></span>
+          <span class="mm">Carbs <span>14 g</span></span>
+          <span class="mm">Fat <span>20 g</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10:00 PM -->
+    <div class="meal-card" style="opacity:0.65">
+      <div class="meal-time-col">
+        <div class="meal-time-str">10:00 PM</div>
+        <div class="meal-slot">Optional</div>
+        <div class="meal-prep">⏱ 1 min</div>
+      </div>
+      <div>
+        <div class="meal-name">Night wind-down — only if hungry</div>
+        <div class="meal-items">
+          200 ml warm milk with a pinch of haldi (turmeric) · OR 5–6 soaked almonds + 1 date · skip entirely if not hungry — do not eat out of boredom
+        </div>
+        <div class="meal-macros">
+          <span class="mm">Kcal <span>~110</span></span>
+          <span class="mm">Protein <span>5 g</span></span>
+        </div>
+      </div>
+    </div>
+
+    <p class="slabel">Weekly batch prep — save 30 min every day</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:2rem">
+      <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:4px;padding:1rem">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--amber);margin-bottom:6px">Sunday evening</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.8">Boil 6–8 eggs · portion dry fruits into 7 small boxes · chop onion + tomato and store in fridge · cook a big batch of rice</div>
+      </div>
+      <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:4px;padding:1rem">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--teal);margin-bottom:6px">Every night</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.8">Soak almonds in a small bowl · marinate chicken if eating it next day · takes under 3 min</div>
+      </div>
+      <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:4px;padding:1rem">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--blue);margin-bottom:6px">Pantry staples</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.8">Eggs · chicken breast · paneer 200 g blocks · almonds · walnuts · cashews · dates · seasonal fruits · whole wheat bread</div>
+      </div>
+    </div>
+
+    <div class="rule-box">
+      <strong>Key rules for fat loss</strong><br><br>
+      Every meal has protein — eggs, meat, or paneer — which protects muscle while losing fat · Dry fruits replace processed snacks — almonds and walnuts give healthy fat and keep you full · Fruits give quick natural energy without spiking blood sugar the way sweets do · Carbs (rice / roti) only at breakfast and lunch — cut at dinner to maximise overnight fat burning · A 500 kcal daily deficit loses ~1 kg every 2 weeks — you reach 65 kg in 3–4 months · Total daily active cook time is under 25 minutes.
+    </div>
+
+  </div>
+
+</div><!-- /wrap -->
+
+<footer class="wrap">
+  <p>Built for <strong>6-month</strong> engineering mastery · Consistency without burnout</p>
+</footer>
+
+<script>
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Animate progress bar on load
+  window.addEventListener('load', () => {
+    setTimeout(() => { document.getElementById('pbar').style.width = '100%'; }, 100);
+  });
+
+  // Scroll progress
+  window.addEventListener('scroll', () => {
+    const scrolled = window.scrollY;
+    const total = document.body.scrollHeight - window.innerHeight;
+    document.getElementById('pbar').style.width = Math.round((scrolled / total) * 100) + '%';
+  });
+</script>
+</body>
+</html>
